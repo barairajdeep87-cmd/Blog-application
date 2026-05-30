@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Login - GlowBlog{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="glass auth-card">
+        <div>
+            <h1 class="auth-title">Welcome Back</h1>
+            <p class="auth-subtitle">Login to your account to start writing</p>
+        </div>
+
+        <form action="{% url 'blog:login' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}" method="POST" class="django-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="errorlist">
+                    {% for error in form.non_field_errors %}
+                        <p style="display: flex; align-items: center; gap: 0.25rem;">
+                            <i data-lucide="alert-circle" style="width: 0.85rem; height: 0.85rem;"></i>
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    
+                    <!-- We override widget class in template if not done in django backend. Since AuthenticationForm is Django's built-in, we render manually or add CSS overrides. Let's add class form-input via class attribute. -->
+                    <div style="position: relative;">
+                        <input type="{{ field.field.widget.input_type }}" 
+                               name="{{ field.html_name }}" 
+                               id="{{ field.auto_id }}" 
+                               placeholder="{% if field.html_name == 'username' %}Enter your username{% else %}••••••••{% endif %}"
+                               class="form-input" 
+                               {% if field.value %}value="{{ field.value }}"{% endif %} 
+                               required>
+                    </div>
+
+                    {% if field.help_text %}
+                        <span class="form-help">{{ field.help_text }}</span>
+                    {% endif %}
+
+                    {% if field.errors %}
+                        <div class="form-error">
+                            {% for error in field.errors %}
+                                <p style="display: flex; align-items: center; gap: 0.25rem;">
+                                    <i data-lucide="alert-circle" style="width: 0.85rem; height: 0.85rem;"></i>
+                                    {{ error }}
+                                </p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary btn-block" style="margin-top: 0.5rem;">
+                <i data-lucide="log-in" style="width: 1.1rem; height: 1.1rem;"></i>
+                <span>Sign In</span>
+            </button>
+        </form>
+
+        <div style="text-align: center; font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
+            <span>Don't have an account?</span>
+            <a href="{% url 'blog:signup' %}" style="font-weight: 600; margin-left: 0.25rem;">Register here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

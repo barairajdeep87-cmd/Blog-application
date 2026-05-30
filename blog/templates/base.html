@@ -1,0 +1,199 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GlowBlog - Modern Publishing Platform{% endblock %}</title>
+    
+    <!-- Meta SEO -->
+    <meta name="description" content="{% block meta_description %}A premium, responsive blogging platform featuring tech, design, and storytelling.{% endblock %}">
+    <meta name="author" content="GlowBlog team">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{% static 'blog/css/style.css' %}">
+    
+    <!-- Early theme init script to prevent flashes of light mode -->
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Django Messages Container -->
+    {% if messages %}
+    <div class="messages-container" id="messages-container">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} glass" role="alert">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                {% if message.tags == 'success' %}
+                    <i data-lucide="check-circle-2"></i>
+                {% elif message.tags == 'warning' %}
+                    <i data-lucide="alert-triangle"></i>
+                {% elif message.tags == 'error' or message.tags == 'danger' %}
+                    <i data-lucide="alert-circle"></i>
+                {% else %}
+                    <i data-lucide="info"></i>
+                {% endif %}
+                <span>{{ message }}</span>
+            </div>
+            <button class="alert-close" onclick="this.parentElement.remove()" aria-label="Close alert">
+                <i data-lucide="x" style="width: 1.1rem; height: 1.1rem;"></i>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Global Header -->
+    <header class="header glass">
+        <div class="container navbar">
+            <a href="{% url 'blog:post_list' %}" class="nav-brand">
+                <i data-lucide="zap" style="fill: currentColor; width: 1.75rem; height: 1.75rem;"></i>
+                <span>GlowBlog</span>
+            </a>
+            
+            <nav style="display: flex; align-items: center; gap: 1.5rem;">
+                <ul class="nav-links">
+                    <li>
+                        <a href="{% url 'blog:post_list' %}" class="nav-link {% if request.resolver_match.url_name == 'post_list' %}active{% endif %}">
+                            <i data-lucide="home" style="width: 1.1rem; height: 1.1rem;"></i>
+                            <span>Home</span>
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        <li>
+                            <a href="{% url 'blog:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                                <i data-lucide="layout-dashboard" style="width: 1.1rem; height: 1.1rem;"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        {% if user.is_staff %}
+                            <li>
+                                <a href="{% url 'admin:index' %}" class="nav-link" target="_blank">
+                                    <i data-lucide="settings" style="width: 1.1rem; height: 1.1rem;"></i>
+                                    <span>Admin</span>
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+                
+                <div class="nav-actions">
+                    <!-- Theme Toggle -->
+                    <button class="theme-toggle" id="theme-toggle-btn" aria-label="Toggle theme">
+                        <i data-lucide="sun" class="sun-icon" style="display: none; width: 1.25rem; height: 1.25rem;"></i>
+                        <i data-lucide="moon" class="moon-icon" style="width: 1.25rem; height: 1.25rem;"></i>
+                    </button>
+
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'blog:logout' %}" class="btn btn-secondary btn-sm">
+                            <i data-lucide="log-out" style="width: 1rem; height: 1rem;"></i>
+                            <span>Logout</span>
+                        </a>
+                    {% else %}
+                        <a href="{% url 'blog:login' %}" class="btn btn-secondary btn-sm">
+                            <i data-lucide="log-in" style="width: 1rem; height: 1rem;"></i>
+                            <span>Login</span>
+                        </a>
+                        <a href="{% url 'blog:signup' %}" class="btn btn-primary btn-sm">
+                            <span>Sign Up</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="container" style="flex-grow: 1; display: flex; flex-direction: column;">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Global Footer -->
+    <footer class="footer">
+        <div class="container footer-content">
+            <div>
+                <span class="footer-brand">GlowBlog</span>
+                <p style="margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted);">
+                    &copy; 2026 GlowBlog. Designed with modern aesthetics. All rights reserved.
+                </p>
+            </div>
+            <ul class="footer-links">
+                <li><a href="{% url 'blog:post_list' %}">Home</a></li>
+                {% if user.is_authenticated %}
+                    <li><a href="{% url 'blog:dashboard' %}">Dashboard</a></li>
+                {% else %}
+                    <li><a href="{% url 'blog:login' %}">Login</a></li>
+                    <li><a href="{% url 'blog:signup' %}">Sign Up</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </footer>
+
+    <!-- Theme and Icon scripts -->
+    <script>
+        // Init Lucide Icons
+        lucide.createIcons();
+
+        // Theme Toggle Functionality
+        const themeBtn = document.getElementById('theme-toggle-btn');
+        const sunIcon = themeBtn.querySelector('.sun-icon');
+        const moonIcon = themeBtn.querySelector('.moon-icon');
+
+        function updateThemeIcons(theme) {
+            if (theme === 'dark') {
+                sunIcon.style.display = 'none';
+                moonIcon.style.display = 'block';
+            } else {
+                sunIcon.style.display = 'block';
+                moonIcon.style.display = 'none';
+            }
+        }
+
+        // Set initial icon state
+        updateThemeIcons(document.documentElement.getAttribute('data-theme'));
+
+        themeBtn.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcons(newTheme);
+        });
+
+        // Sticky header transition on scroll
+        const header = document.querySelector('.header');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 10) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+        });
+
+        // Auto dismiss alert messages after 4 seconds
+        const messagesContainer = document.getElementById('messages-container');
+        if (messagesContainer) {
+            setTimeout(() => {
+                const alerts = messagesContainer.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    alert.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                    alert.style.opacity = '0';
+                    alert.style.transform = 'translateX(100%)';
+                    setTimeout(() => alert.remove(), 500);
+                });
+            }, 4000);
+        }
+    </script>
+</body>
+</html>

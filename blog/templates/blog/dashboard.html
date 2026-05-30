@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - GlowBlog{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <!-- Header Section -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div class="dashboard-header">
+            <h1 class="dashboard-welcome">Welcome back, {{ user.username }}!</h1>
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">Manage your articles, track engagement, and publish stories.</p>
+        </div>
+        <a href="{% url 'blog:post_create' %}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="plus" style="width: 1.1rem; height: 1.1rem;"></i>
+            <span>Create New Post</span>
+        </a>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="dashboard-stats">
+        <!-- Stat Card 1 -->
+        <div class="glass stat-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; color: var(--text-muted);">
+                <span class="stat-title">Total Posts</span>
+                <i data-lucide="book-open" style="width: 1.5rem; height: 1.5rem;"></i>
+            </div>
+            <span class="stat-value" style="color: var(--text-primary);">{{ total_posts }}</span>
+        </div>
+
+        <!-- Stat Card 2 -->
+        <div class="glass stat-card" style="border-top: 3px solid var(--success);">
+            <div style="display: flex; justify-content: space-between; align-items: center; color: var(--text-muted);">
+                <span class="stat-title">Published</span>
+                <i data-lucide="globe" style="width: 1.5rem; height: 1.5rem; color: var(--success);"></i>
+            </div>
+            <span class="stat-value" style="color: var(--success);">{{ published_posts }}</span>
+        </div>
+
+        <!-- Stat Card 3 -->
+        <div class="glass stat-card" style="border-top: 3px solid var(--warning);">
+            <div style="display: flex; justify-content: space-between; align-items: center; color: var(--text-muted);">
+                <span class="stat-title">Drafts</span>
+                <i data-lucide="file-text" style="width: 1.5rem; height: 1.5rem; color: var(--warning);"></i>
+            </div>
+            <span class="stat-value" style="color: var(--warning);">{{ draft_posts }}</span>
+        </div>
+
+        <!-- Stat Card 4 -->
+        <div class="glass stat-card" style="border-top: 3px solid var(--primary);">
+            <div style="display: flex; justify-content: space-between; align-items: center; color: var(--text-muted);">
+                <span class="stat-title">Comments</span>
+                <i data-lucide="message-square" style="width: 1.5rem; height: 1.5rem; color: var(--primary);"></i>
+            </div>
+            <span class="stat-value" style="color: var(--primary);">{{ total_comments }}</span>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="dashboard-main">
+        <div class="glass dashboard-card">
+            <div class="dashboard-card-header">
+                <h2 class="dashboard-card-title">Manage Articles</h2>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">Showing all written articles</span>
+            </div>
+
+            {% if posts %}
+                <div class="table-wrapper">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Status</th>
+                                <th>Created Date</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for post in posts %}
+                                <tr>
+                                    <td style="font-weight: 600; min-width: 250px;">
+                                        {% if post.status == 1 %}
+                                            <a href="{% url 'blog:post_detail' post.slug %}" target="_blank" style="color: var(--text-primary); display: flex; align-items: center; gap: 0.4rem;">
+                                                <span>{{ post.title }}</span>
+                                                <i data-lucide="external-link" style="width: 0.8rem; height: 0.8rem; color: var(--text-muted);"></i>
+                                            </a>
+                                        {% else %}
+                                            <a href="{% url 'blog:post_detail' post.slug %}" style="color: var(--text-primary);">{{ post.title }}</a>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if post.category %}
+                                            <span style="font-size: 0.85rem; color: var(--text-secondary);">{{ post.category.name }}</span>
+                                        {% else %}
+                                            <span style="font-size: 0.85rem; color: var(--text-muted);">Uncategorized</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if post.status == 1 %}
+                                            <span class="badge badge-published">Published</span>
+                                        {% else %}
+                                            <span class="badge badge-draft">Draft</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="color: var(--text-secondary); font-size: 0.9rem;">
+                                        {{ post.created_on|date:"M d, Y" }}
+                                    </td>
+                                    <td>
+                                        <div class="table-actions" style="justify-content: flex-end;">
+                                            <a href="{% url 'blog:post_update' post.slug %}" class="action-btn" title="Edit Article">
+                                                <i data-lucide="edit-3" style="width: 0.95rem; height: 0.95rem;"></i>
+                                            </a>
+                                            <a href="{% url 'blog:post_delete' post.slug %}" class="action-btn action-btn-danger" title="Delete Article">
+                                                <i data-lucide="trash" style="width: 0.95rem; height: 0.95rem;"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state" style="padding: 3rem 1.5rem;">
+                    <div class="empty-state-icon">
+                        <i data-lucide="scroll-text" style="width: 3.5rem; height: 3.5rem;"></i>
+                    </div>
+                    <h3 class="empty-state-title">You haven't written any posts yet</h3>
+                    <p class="empty-state-text" style="font-size: 0.9rem;">
+                        Start publishing your stories and engaging with your audience. Click the button below to write your first post.
+                    </p>
+                    <a href="{% url 'blog:post_create' %}" class="btn btn-primary" style="margin-top: 0.75rem;">
+                        <i data-lucide="pen-tool" style="width: 1rem; height: 1rem;"></i>
+                        <span>Write Your First Post</span>
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

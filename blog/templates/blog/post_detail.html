@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}{{ post.title }} - GlowBlog{% endblock %}
+{% block meta_description %}{{ post.summary }}{% endblock %}
+
+{% block content %}
+<!-- Back Navigation -->
+<div style="padding-top: 2rem;">
+    <a href="{% url 'blog:post_list' %}" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.25rem;">
+        <i data-lucide="arrow-left" style="width: 1rem; height: 1rem;"></i>
+        <span>Back to feed</span>
+    </a>
+</div>
+
+<!-- Main Layout Grid -->
+<div class="main-layout" style="padding-top: 1.5rem;">
+    <!-- Post Detail Content Area -->
+    <article class="post-detail-wrapper">
+        <header class="post-detail-header">
+            <!-- Category and Status Badge -->
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    {% if post.category %}
+                        <a href="{% url 'blog:category_posts' post.category.slug %}" class="badge badge-published" style="background: var(--primary-gradient); color: #ffffff;">
+                            {{ post.category.name }}
+                        </a>
+                    {% endif %}
+                    {% if post.status == 0 %}
+                        <span class="badge badge-draft">Draft</span>
+                    {% endif %}
+                </div>
+                
+                <!-- Author Quick Actions -->
+                {% if user.is_authenticated and user == post.author %}
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <a href="{% url 'blog:post_update' post.slug %}" class="btn btn-secondary btn-sm" title="Edit Post">
+                            <i data-lucide="edit" style="width: 1rem; height: 1rem;"></i>
+                            <span>Edit</span>
+                        </a>
+                        <a href="{% url 'blog:post_delete' post.slug %}" class="btn btn-danger btn-sm" title="Delete Post">
+                            <i data-lucide="trash-2" style="width: 1rem; height: 1rem;"></i>
+                            <span>Delete</span>
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Title -->
+            <h1 class="post-detail-title">{{ post.title }}</h1>
+
+            <!-- Meta indicators -->
+            <div class="post-detail-meta">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div class="post-author-avatar" style="width: 2.25rem; height: 2.25rem; font-size: 0.95rem;">
+                        {{ post.author.username|slice:":1"|upper }}
+                    </div>
+                    <div>
+                        <span style="font-weight: 600; font-size: 0.95rem; display: block;">{{ post.author.username }}</span>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Author</span>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: var(--text-secondary);">
+                    <i data-lucide="calendar" style="width: 1.1rem; height: 1.1rem;"></i>
+                    <span>Published on {{ post.created_on|date:"F d, Y" }}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: var(--text-secondary);">
+                    <i data-lucide="clock" style="width: 1.1rem; height: 1.1rem;"></i>
+                    {% with word_count=post.content.split|length %}
+                        <span>{{ word_count|divisibleby:200|yesno:"1,1" }} min read</span>
+                    {% endwith %}
+                </div>
+            </div>
+        </header>
+
+        <!-- Cover Image -->
+        {% if post.cover_image %}
+            <img src="{{ post.cover_image.url }}" alt="{{ post.title }}" class="post-detail-cover glass">
+        {% endif %}
+
+        <!-- Content Body -->
+        <div class="post-detail-content">
+            {{ post.content|linebreaks }}
+        </div>
+
+        <!-- Comments Section -->
+        <section class="comments-section">
+            <h2 class="comments-header">
+                <i data-lucide="message-square" style="width: 1.5rem; height: 1.5rem; color: var(--primary);"></i>
+                <span>Discussion ({{ comments.count }})</span>
+            </h2>
+
+            <!-- Comment Form -->
+            <div class="glass comment-form-container">
+                <h3 class="comment-form-title">Join the conversation</h3>
+                <form action="" method="POST" class="django-form">
+                    {% csrf_token %}
+                    
+                    {% if comment_form.non_field_errors %}
+                        <div class="errorlist">
+                            {{ comment_form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    {% for field in comment_form %}
+                        <div class="form-group">
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}
+                                <span class="form-help">{{ field.help_text }}</span>
+                            {% endif %}
+                            {% if field.errors %}
+                                <div class="form-error">{{ field.errors }}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-primary" style="align-self: flex-start; margin-top: 0.5rem;">
+                        <i data-lucide="send" style="width: 1rem; height: 1rem;"></i>
+                        <span>Post Comment</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Comments List -->
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                {% for comment in comments %}
+                    <div class="glass comment-card">
+                        <div class="comment-avatar">
+                            <i data-lucide="user" style="width: 1.25rem; height: 1.25rem;"></i>
+                        </div>
+                        <div class="comment-main">
+                            <div class="comment-meta">
+                                <span class="comment-author">{{ comment.display_name }}</span>
+                                <span class="comment-date">
+                                    <i data-lucide="clock" style="width: 0.75rem; height: 0.75rem; display: inline; vertical-align: middle; margin-right: 0.2rem;"></i>
+                                    {{ comment.created_on|timesince }} ago
+                                </span>
+                            </div>
+                            <p class="comment-body">{{ comment.body }}</p>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="glass" style="padding: 2.5rem; text-align: center; color: var(--text-secondary);">
+                        <i data-lucide="message-square-dashed" style="width: 2.5rem; height: 2.5rem; color: var(--text-muted); margin-bottom: 0.75rem;"></i>
+                        <p style="font-weight: 500;">No comments yet</p>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Be the first to share your thoughts on this post!</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    </article>
+
+    <!-- Sidebar Section -->
+    <aside class="sidebar">
+        <!-- Search widget -->
+        <div class="glass sidebar-widget">
+            <h3 class="sidebar-title">Search</h3>
+            <form action="{% url 'blog:post_list' %}" method="GET" style="position: relative; margin-top: 0.5rem;">
+                <input type="text" name="q" placeholder="Type keywords..." class="form-input" style="padding-right: 2.75rem;" aria-label="Search posts">
+                <button type="submit" style="position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-secondary); display: flex;" aria-label="Submit search">
+                    <i data-lucide="search" style="width: 1.15rem; height: 1.15rem;"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- Categories widget -->
+        <div class="glass sidebar-widget">
+            <h3 class="sidebar-title">Categories</h3>
+            <ul class="category-list" style="margin-top: 0.5rem;">
+                <li class="category-item">
+                    <a href="{% url 'blog:post_list' %}">
+                        <span>All Categories</span>
+                    </a>
+                </li>
+                {% for cat in categories %}
+                    {% if cat.post_count > 0 or user.is_authenticated %}
+                    <li class="category-item {% if post.category.slug == cat.slug %}active{% endif %}">
+                        <a href="{% url 'blog:category_posts' cat.slug %}">
+                            <span>{{ cat.name }}</span>
+                            <span class="category-count">{{ cat.post_count }}</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Recent posts widget -->
+        <div class="glass sidebar-widget">
+            <h3 class="sidebar-title">Recent Posts</h3>
+            <div class="recent-posts" style="margin-top: 0.5rem;">
+                {% for recent in recent_posts %}
+                    <a href="{% url 'blog:post_detail' recent.slug %}" class="recent-post-item">
+                        {% if recent.cover_image %}
+                            <img src="{{ recent.cover_image.url }}" alt="{{ recent.title }}" class="recent-post-thumb">
+                        {% else %}
+                            <div class="recent-post-thumb" style="background: linear-gradient(135deg, #1e1b4b 0%, #311042 100%); display: flex; align-items: center; justify-content: center;">
+                                <i data-lucide="image" style="width: 1.1rem; height: 1.1rem; color: rgba(255,255,255,0.25);"></i>
+                            </div>
+                        {% endif %}
+                        <div class="recent-post-info">
+                            <h4 class="recent-post-title">{{ recent.title }}</h4>
+                            <span class="recent-post-date">{{ recent.created_on|date:"M d, Y" }}</span>
+                        </div>
+                    </a>
+                {% empty %}
+                    <p style="font-size: 0.9rem; color: var(--text-muted); text-align: center; padding: 1rem 0;">No recent posts available.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}

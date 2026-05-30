@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Post - GlowBlog{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="glass delete-card">
+        <div style="color: var(--danger); display: flex; justify-content: center; align-items: center; margin-bottom: 0.5rem;">
+            <i data-lucide="alert-triangle" style="width: 3.5rem; height: 3.5rem; filter: drop-shadow(0 0 10px rgba(239,68,68,0.2));"></i>
+        </div>
+        
+        <div>
+            <h1 class="delete-title">Delete Post?</h1>
+            <p class="delete-text" style="margin-top: 0.5rem; font-weight: 500;">
+                Are you sure you want to delete the post "<span style="color: var(--text-primary);">{{ object.title }}</span>"?
+            </p>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;">
+                This action is permanent and cannot be undone. All associated comments will also be deleted.
+            </p>
+        </div>
+
+        <form action="" method="POST" class="django-form">
+            {% csrf_token %}
+            
+            <div class="delete-actions">
+                <button type="submit" class="btn btn-danger">
+                    <i data-lucide="trash-2" style="width: 1.1rem; height: 1.1rem;"></i>
+                    <span>Yes, Delete Post</span>
+                </button>
+                <a href="{% url 'blog:dashboard' %}" class="btn btn-secondary">
+                    <span>Cancel</span>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

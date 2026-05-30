@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if current_category %}
+        {{ current_category.name }} - GlowBlog
+    {% elif search_query %}
+        Search: "{{ search_query }}" - GlowBlog
+    {% else %}
+        Home - GlowBlog: Premium Publishing Platform
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Header Section -->
+<div style="padding: 2.5rem 0 1rem 0; display: flex; flex-direction: column; gap: 0.75rem;">
+    {% if current_category %}
+        <span style="font-size: 0.85rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em;">Category Archive</span>
+        <h1 style="font-size: 2.5rem;">{{ current_category.name }}</h1>
+        {% if current_category.description %}
+            <p style="color: var(--text-secondary); max-width: 600px;">{{ current_category.description }}</p>
+        {% endif %}
+    {% elif search_query %}
+        <span style="font-size: 0.85rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em;">Search Results</span>
+        <h1 style="font-size: 2.5rem;">Showing results for "{{ search_query }}"</h1>
+        <p style="color: var(--text-secondary);">Found {{ posts.count }} matching post{{ posts.count|pluralize }}</p>
+    {% else %}
+        <!-- Featured Hero Heading -->
+        <div class="glass" style="padding: 3rem 2rem; border-radius: 20px; display: flex; flex-direction: column; gap: 1rem; background: linear-gradient(135deg, rgba(99, 102, 241, 0.07) 0%, rgba(168, 85, 247, 0.07) 100%), var(--glass-bg);">
+            <span style="font-size: 0.85rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.1em; display: inline-flex; align-items: center; gap: 0.4rem;">
+                <i data-lucide="sparkles" style="width: 1rem; height: 1rem;"></i> Welcome to GlowBlog
+            </span>
+            <h1 style="font-size: 3rem; font-weight: 800; line-height: 1.15; max-width: 800px;">
+                Discover stories, thinking, and expertise from writers.
+            </h1>
+            <p style="color: var(--text-secondary); font-size: 1.1rem; max-width: 600px;">
+                A clean space for your thoughts, built with gorgeous design, glassmorphic interactions, and full responsive support.
+            </p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Main Layout -->
+<div class="main-layout">
+    <!-- Posts Grid Area -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+        {% if posts %}
+            <div class="posts-grid">
+                {% for post in posts %}
+                    <article class="post-card glass">
+                        <!-- Image Cover -->
+                        <div class="post-card-img-wrapper">
+                            {% if post.cover_image %}
+                                <img src="{{ post.cover_image.url }}" alt="{{ post.title }}" class="post-card-img" loading="lazy">
+                            {% else %}
+                                <!-- Fallback SVG gradient placeholder -->
+                                <div class="post-card-img" style="background: linear-gradient(135deg, #1e1b4b 0%, #311042 100%); display: flex; align-items: center; justify-content: center; height: 100%; width: 100%;">
+                                    <i data-lucide="image" style="width: 3rem; height: 3rem; color: rgba(255,255,255,0.15);"></i>
+                                </div>
+                            {% endif %}
+                            
+                            {% if post.category %}
+                                <a href="{% url 'blog:category_posts' post.category.slug %}" class="post-card-badge">
+                                    {{ post.category.name }}
+                                </a>
+                            {% endif %}
+                        </div>
+
+                        <!-- Card Content -->
+                        <div class="post-card-body">
+                            <div class="post-card-meta">
+                                <span class="post-meta-item">
+                                    <i data-lucide="calendar" style="width: 0.85rem; height: 0.85rem;"></i>
+                                    {{ post.created_on|date:"M d, Y" }}
+                                </span>
+                                <span class="post-meta-item">
+                                    <i data-lucide="clock" style="width: 0.85rem; height: 0.85rem;"></i>
+                                    {% with word_count=post.content.split|length %}
+                                        {{ word_count|divisibleby:200|yesno:"1,1" }} min read
+                                    {% endwith %}
+                                </span>
+                            </div>
+
+                            <h2 class="post-card-title">
+                                <a href="{% url 'blog:post_detail' post.slug %}">{{ post.title }}</a>
+                            </h2>
+
+                            <p class="post-card-excerpt">
+                                {{ post.summary }}
+                            </p>
+
+                            <div class="post-card-footer">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <div class="post-author-avatar">
+                                        {{ post.author.username|slice:":1"|upper }}
+                                    </div>
+                                    <span class="post-author-name">{{ post.author.username }}</span>
+                                </div>
+                                <a href="{% url 'blog:post_detail' post.slug %}" class="read-more-btn">
+                                    <span>Read Post</span>
+                                    <i data-lucide="arrow-right" style="width: 1rem; height: 1rem;"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination Section -->
+            {% if is_paginated %}
+                <nav class="pagination" aria-label="Pagination">
+                    {% if page_obj.has_previous %}
+                        <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}" class="pagination-item" aria-label="Previous page">
+                            <i data-lucide="chevron-left" style="width: 1.1rem; height: 1.1rem;"></i>
+                        </a>
+                    {% else %}
+                        <span class="pagination-item disabled" aria-disabled="true">
+                            <i data-lucide="chevron-left" style="width: 1.1rem; height: 1.1rem;"></i>
+                        </span>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <span class="pagination-item active">{{ num }}</span>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <a href="?page={{ num }}{% if search_query %}&q={{ search_query }}{% endif %}" class="pagination-item">{{ num }}</a>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}" class="pagination-item" aria-label="Next page">
+                            <i data-lucide="chevron-right" style="width: 1.1rem; height: 1.1rem;"></i>
+                        </a>
+                    {% else %}
+                        <span class="pagination-item disabled" aria-disabled="true">
+                            <i data-lucide="chevron-right" style="width: 1.1rem; height: 1.1rem;"></i>
+                        </span>
+                    {% endif %}
+                </nav>
+            {% endif %}
+
+        {% else %}
+            <!-- Empty state when no posts found -->
+            <div class="glass empty-state">
+                <div class="empty-state-icon">
+                    <i data-lucide="search-code" style="width: 4rem; height: 4rem;"></i>
+                </div>
+                <h2 class="empty-state-title">No posts found</h2>
+                <p class="empty-state-text">
+                    We couldn't find any posts matching your criteria. Try searching for other topics or browse categories.
+                </p>
+                <a href="{% url 'blog:post_list' %}" class="btn btn-primary" style="margin-top: 1rem;">
+                    <i data-lucide="rotate-ccw" style="width: 1rem; height: 1rem;"></i>
+                    <span>Reset Feed</span>
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Sidebar Section -->
+    <aside class="sidebar">
+        <!-- Search widget -->
+        <div class="glass sidebar-widget">
+            <h3 class="sidebar-title">Search</h3>
+            <form action="{% url 'blog:post_list' %}" method="GET" style="position: relative; margin-top: 0.5rem;">
+                <input type="text" name="q" value="{{ search_query }}" placeholder="Type keywords..." class="form-input" style="padding-right: 2.75rem;" aria-label="Search posts">
+                <button type="submit" style="position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-secondary); display: flex;" aria-label="Submit search">
+                    <i data-lucide="search" style="width: 1.15rem; height: 1.15rem;"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- Categories widget -->
+        <div class="glass sidebar-widget">
+            <h3 class="sidebar-title">Categories</h3>
+            <ul class="category-list" style="margin-top: 0.5rem;">
+                <li class="category-item {% if not current_category %}active{% endif %}">
+                    <a href="{% url 'blog:post_list' %}">
+                        <span>All Categories</span>
+                    </a>
+                </li>
+                {% for cat in categories %}
+                    {% if cat.post_count > 0 or user.is_authenticated %}
+                    <li class="category-item {% if current_category.slug == cat.slug %}active{% endif %}">
+                        <a href="{% url 'blog:category_posts' cat.slug %}">
+                            <span>{{ cat.name }}</span>
+                            <span class="category-count">{{ cat.post_count }}</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Recent posts widget -->
+        <div class="glass sidebar-widget">
+            <h3 class="sidebar-title">Recent Posts</h3>
+            <div class="recent-posts" style="margin-top: 0.5rem;">
+                {% for recent in recent_posts %}
+                    <a href="{% url 'blog:post_detail' recent.slug %}" class="recent-post-item">
+                        {% if recent.cover_image %}
+                            <img src="{{ recent.cover_image.url }}" alt="{{ recent.title }}" class="recent-post-thumb">
+                        {% else %}
+                            <div class="recent-post-thumb" style="background: linear-gradient(135deg, #1e1b4b 0%, #311042 100%); display: flex; align-items: center; justify-content: center;">
+                                <i data-lucide="image" style="width: 1.1rem; height: 1.1rem; color: rgba(255,255,255,0.25);"></i>
+                            </div>
+                        {% endif %}
+                        <div class="recent-post-info">
+                            <h4 class="recent-post-title">{{ recent.title }}</h4>
+                            <span class="recent-post-date">{{ recent.created_on|date:"M d, Y" }}</span>
+                        </div>
+                    </a>
+                {% empty %}
+                    <p style="font-size: 0.9rem; color: var(--text-muted); text-align: center; padding: 1rem 0;">No recent posts available.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}
